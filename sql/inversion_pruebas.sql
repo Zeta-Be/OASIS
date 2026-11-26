@@ -12,7 +12,7 @@
 --      de enero; el redondeo de centavos suma −1,10 ARS).
 --   3. Los triggers: cambiar fechas, valor, agregar o borrar un material
 --      recalcula la compra y la suma sigue dando el valor total.
---   4. Contrato con BI: mismas 22 columnas en el mismo orden.
+--   4. Contrato con BI: mismas 24 columnas en el mismo orden.
 --   5. Acceso: un externo ve 0 filas; un Equipo ZB, solo su mercado.
 -- =============================================================================
 
@@ -30,7 +30,7 @@ DECLARE
     a_zb    uuid := gen_random_uuid();
     v_mlc   smallint := (SELECT id FROM mercados WHERE codigo = 'MLC');
     COLUMNAS_BI constant text := 'site,bu,year,month,week,date,proveedor,tipo_costo,formato,valor_total,id,id_ejecucion,'
-        || 'campana,sub_campana,pct_participacion,costo_proyectado,estado,costo_ejecutado,mes_compra,moneda,mercado_id,campana_grupo';
+        || 'campana,sub_campana,pct_participacion,costo_proyectado,estado,costo_ejecutado,mes_compra,moneda,mercado_id,campana_grupo,medio,campana_taxonomia';
 BEGIN
     -- ============================================================== 1. desde cero
     r := r || text '--- Recalcular los cinco mercados desde cero';
@@ -131,7 +131,7 @@ BEGIN
     -- ============================================================== 4. contrato con BI
     SELECT string_agg(column_name, ',' ORDER BY ordinal_position) INTO t
     FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'v_inversion_diaria';
-    r := r || format('%s  v_inversion_diaria: mismas 22 columnas en el mismo orden%s',
+    r := r || format('%s  v_inversion_diaria: mismas 24 columnas en el mismo orden%s',
         CASE WHEN t = COLUMNAS_BI THEN 'OK   ' ELSE 'FALLA' END, CASE WHEN t = COLUMNAS_BI THEN '' ELSE ': ' || t END);
 
     -- ============================================================== «Costo en el mes»

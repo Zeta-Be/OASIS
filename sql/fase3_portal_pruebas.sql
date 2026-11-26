@@ -11,14 +11,15 @@
 --
 -- Requiere sql/fase3_portal.sql y sql/fase3_evidencias.sql aplicados.
 --
--- El proveedor de prueba es EFECTIMEDIOS (MCO). El 17-11-2026 tenía 355
--- materiales; si el Sheets agrega o quita materiales suyos, actualizar
--- ESPERADO_PROVEEDOR.
+-- El proveedor de prueba es EFECTIMEDIOS (MCO). Lo que debe ver se calcula al
+-- empezar, como postgres (sin RLS): los materiales de sus compras. No hay un
+-- número fijo: el Sheets cambia sus materiales y la prueba no debe fallar por
+-- eso. La prueba exige que vea exactamente esos materiales (los mismos ids),
+-- que sean más de cero y menos que todos los de MCO.
 -- =============================================================================
 
 DO $pruebas$
 DECLARE
-    ESPERADO_PROVEEDOR constant integer := 355;
     COLUMNAS_VISTA constant text := 'id,codigo,sub_campana,referencia,fecha_inicio,fecha_fin,enlace,reporte_implementacion,'
                                  || 'evidencia_url,compra,proveedor,formato,ubicacion,ciudad,tipo_costo';
     TABLAS_CERO constant text[] := ARRAY['compras', 'mercados', 'proveedores', 'proveedor_grupos', 'configuracion',
@@ -133,8 +134,9 @@ BEGIN
             e_mat := e_mat_prov;
             r := r || text '--- PROVEEDOR (EFECTIMEDIOS): lectura';
             SELECT count(*), array_agg(id ORDER BY id) INTO n, ids FROM public.v_materiales_externos;
-            r := r || format('%s  v_materiales_externos: ve %s materiales (esperado exactamente %s)',
-                             CASE WHEN n = ESPERADO_PROVEEDOR AND ids = e_mat_prov THEN 'OK   ' ELSE 'FALLA' END, n, ESPERADO_PROVEEDOR);
+            r := r || format('%s  v_materiales_externos: ve %s materiales (esperado exactamente los %s de sus compras, de %s en MCO)',
+                             CASE WHEN ids = e_mat_prov AND n > 0 AND n < cardinality(e_mat_mco) THEN 'OK   ' ELSE 'FALLA' END,
+                             n, cardinality(e_mat_prov), cardinality(e_mat_mco));
             SELECT count(*) INTO n FROM public.v_materiales_externos WHERE proveedor <> 'EFECTIMEDIOS';
             r := r || format('%s  ninguno de otro proveedor (%s)', CASE WHEN n = 0 THEN 'OK   ' ELSE 'FALLA' END, n);
             SELECT count(*) INTO n FROM public.fn_mis_compras();

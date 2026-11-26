@@ -2,7 +2,7 @@
 """
 OASIS v2.0 — Exporta la inversión diaria a BigQuery para BI.
 
-Copia v_inversion_diaria (los cinco mercados, las 22 columnas del contrato con
+Copia v_inversion_diaria (los cinco mercados, las 24 columnas del contrato con
 BI, más exportado_en al final) a mbw-spl-brazil.ds_meli_oasis.inversion_diaria.
 Reemplaza la tabla completa en cada corrida (WRITE_TRUNCATE): BI ve siempre la
 foto entera, nunca una carga a medias. Si algo falla, la tabla queda como
@@ -60,7 +60,7 @@ ESQUEMA = [
     ("valor_total", "NUMERIC", "Valor total de la compra (se repite en cada fila)"),
     ("id", "STRING", "Código de la compra (001, 002…)"),
     ("id_ejecucion", "STRING", "Código del material (001-A, 001-B…)"),
-    ("campana", "STRING", "Campaña de la compra"),
+    ("campana", "STRING", "Campaña de la compra: nombre corto si está en el glosario; si no, la taxonomía completa. Para agrupar, campana_grupo o campana_taxonomia"),
     ("sub_campana", "STRING", "Sub campaña del material"),
     ("pct_participacion", "NUMERIC", "Fracción del costo del día que le toca al material (1 = solo)"),
     ("costo_proyectado", "NUMERIC", "Costo del material ese día, en la moneda del mercado"),
@@ -69,7 +69,9 @@ ESQUEMA = [
     ("mes_compra", "DATE", "Primer día del mes de inicio de la compra: solo para conciliar con el Flow o la facturación"),
     ("moneda", "STRING", "Moneda del mercado (COP, CLP, UYU, ARS, MXN…): nunca sumar mercados"),
     ("mercado_id", "INT64", "Id interno del mercado"),
-    ("campana_grupo", "STRING", "Campaña para filtros: las OTH-PF cuentan como PARQUE FIJO"),
+    ("campana_grupo", "STRING", "Nombre corto de la campaña, siempre: las OTH-PF cuentan como PARQUE FIJO"),
+    ("medio", "STRING", "OOH (convencional) o DOOH (digital): la columna MEDIO del Flow de la compra"),
+    ("campana_taxonomia", "STRING", "Taxonomía completa de la campaña de la compra (MCO_ML_OTH-PF_ALL_PARQUE-FIJO_X); vacía si el Flow no trae una"),
     ("exportado_en", "TIMESTAMP", "Cuándo se exportó esta foto desde OASIS"),
 ]
 
