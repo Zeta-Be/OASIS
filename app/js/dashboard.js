@@ -12,6 +12,13 @@
 // - La BU (Cliente ML/MP) sale de la columna CLIENTE del Flow.
 // - «Datos al …», el corte y las tasas vigentes se muestran, discretos.
 // - LATAM también descarga Excel.
+// - La tarjeta de cada mercado dice «Parque fijo» (el original decía «OOH», que
+//   se confundía con el medio OOH/DOOH) y la vista de mercado tiene el filtro
+//   «Tipo de inversión» (parque fijo / campañas) y el interruptor Moneda
+//   local / USD, a la tasa vigente.
+// - Los filtros dependen unos de otros: cada uno ofrece solo los valores que
+//   tienen datos con lo ya elegido en los demás (no se llega a un resultado
+//   vacío combinando, por ejemplo, Cliente ML con una campaña de MP).
 //
 // Las respuestas se guardan en memoria mientras la página está abierta (objeto
 // `cache`), nunca en localStorage, sessionStorage ni en la URL. localStorage
@@ -55,7 +62,7 @@ const T = {
     dashReg: 'Dashboard Regional', heroSub: 'Inversión OOH — Costo Ejecutado Acumulado por Mercado',
     paises: 'Países', anio: 'Año', selMerc: 'Selecciona un mercado',
     filtros: 'Filtros', limpiar: 'limpiar', todo: 'todo', limpiarAll: 'Limpiar filtros',
-    fk: [['cli', 'Cliente'], ['m', 'Mes'], ['camp', 'Campaña'], ['sub', 'Subcampaña'], ['tc', 'Tipo de Costo'], ['prov', 'Proveedor'], ['fmt', 'Formato'], ['med', 'Medio'], ['city', 'Ciudad']],
+    fk: [['cli', 'Cliente'], ['tipo', 'Tipo de inversión'], ['m', 'Mes'], ['camp', 'Campaña'], ['sub', 'Subcampaña'], ['tc', 'Tipo de Costo'], ['prov', 'Proveedor'], ['fmt', 'Formato'], ['med', 'Medio'], ['city', 'Ciudad']],
     tabs: [['monthly', 'Inv. Mensual'], ['weekly', 'Inv. Semanal'], ['subcampana', 'Subcampañas'], ['costos', 'Tipo de Costos'], ['proveedores', 'Proveedores'], ['campanas', 'Campañas']],
     inv: 'Inversión', provs: 'Proveedores', fmts: 'Formatos', cities: 'Ciudades',
     mn: ['', 'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'],
@@ -66,7 +73,7 @@ const T = {
     mixProv: 'Mix de <em>Proveedores</em>', detProv: 'Detalle <em>Proveedores</em>',
     invCamp: 'Inversión por <em>Campaña</em>', campXMes: 'Campaña × <em>Mes</em>', campXTC: 'Campaña × <em>Tipo de Costo</em>', campana: 'Campaña',
     nombre: 'Nombre', costoEj: 'Costo Ejecutado', share: 'Share', mes: 'Mes', semana: 'Semana', total: 'Total', sub: 'Sub',
-    pfLabel: 'OOH', campLabel: 'Campañas',
+    pfLabel: 'Parque fijo', campLabel: 'Campañas', tipoInv: 'Tipo de inversión',
     // Propios de OASIS
     datosAl: 'Datos al', corte: 'Corte', moneda: 'Moneda', monedaLocal: 'Moneda Local', pais: 'País', tipoCosto: 'Tipo de Costo', cliente: 'Cliente', proveedor: 'Proveedor',
     cargando: 'Cargando…', errCarga: 'No se pudo cargar la información', reintentar: 'Reintentar',
@@ -86,7 +93,7 @@ const T = {
     dashReg: 'Dashboard Regional', heroSub: 'Investimento OOH — Custo Executado Acumulado por Mercado',
     paises: 'Países', anio: 'Ano', selMerc: 'Selecione um mercado',
     filtros: 'Filtros', limpiar: 'limpar', todo: 'todos', limpiarAll: 'Limpar filtros',
-    fk: [['cli', 'Unidade de Negócio'], ['m', 'Mês'], ['camp', 'Campanha'], ['sub', 'Subcampanha'], ['tc', 'Tipo de Custo'], ['prov', 'Fornecedor'], ['fmt', 'Formato'], ['med', 'Meio'], ['city', 'Cidade']],
+    fk: [['cli', 'Unidade de Negócio'], ['tipo', 'Tipo de investimento'], ['m', 'Mês'], ['camp', 'Campanha'], ['sub', 'Subcampanha'], ['tc', 'Tipo de Custo'], ['prov', 'Fornecedor'], ['fmt', 'Formato'], ['med', 'Meio'], ['city', 'Cidade']],
     tabs: [['monthly', 'Inv. Mensal'], ['weekly', 'Inv. Semanal'], ['subcampana', 'Subcampanhas'], ['costos', 'Tipo de Custos'], ['proveedores', 'Fornecedores'], ['campanas', 'Campanhas']],
     inv: 'Investimento', provs: 'Fornecedores', fmts: 'Formatos', cities: 'Cidades',
     mn: ['', 'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'],
@@ -97,7 +104,7 @@ const T = {
     mixProv: 'Mix de <em>Fornecedores</em>', detProv: 'Detalhe <em>Fornecedores</em>',
     invCamp: 'Investimento por <em>Campanha</em>', campXMes: 'Campanha × <em>Mês</em>', campXTC: 'Campanha × <em>Tipo de Custo</em>', campana: 'Campanha',
     nombre: 'Nome', costoEj: 'Custo Executado', share: 'Share', mes: 'Mês', semana: 'Semana', total: 'Total', sub: 'Sub',
-    pfLabel: 'OOH', campLabel: 'Campanhas',
+    pfLabel: 'Parque fixo', campLabel: 'Campanhas', tipoInv: 'Tipo de investimento',
     datosAl: 'Dados de', corte: 'Corte', moneda: 'Moeda', monedaLocal: 'Moeda Local', pais: 'País', tipoCosto: 'Tipo de Custo', cliente: 'Unidade de Negócio', proveedor: 'Fornecedor',
     cargando: 'Carregando…', errCarga: 'Não foi possível carregar as informações', reintentar: 'Tentar de novo',
     sinAcceso: 'Você não tem acesso a estes dados.', sesionVencida: 'Sua sessão expirou. Entre novamente.',
@@ -127,6 +134,8 @@ let turno = 0;               // descarta respuestas que llegan tarde
 let af = {};                 // filtros activos: { clave: { valor: true } }
 let cs = 'monthly';          // pestaña activa del mercado
 let lusd = false;            // LATAM en USD
+let musd = false;            // vista de mercado en USD (se conserva al cambiar de país)
+let fcfg = null;             // filtros en pantalla: { rows, fks, alCambiar, antes }
 let actual = null;           // datos de la vista en pantalla
 
 // ------------------------------------------------------------------ Utilidades
@@ -145,6 +154,7 @@ function fp(v) { return (isFinite(v) ? v : 0).toFixed(1) + '%'; }
 
 // Monto abreviado con su moneda: COP 1.234MM, COP 12.3M, COP 4.5K.
 function fc(v, moneda) {
+  if (moneda === 'USD') return fusd(v);   // USD siempre con el mismo formato
   v = Number(v || 0);
   const a = Math.abs(v), u = moneda ? moneda + ' ' : '';
   if (a >= 1e9) return u + fn(Math.round(v / 1e6)) + 'MM';
@@ -407,7 +417,7 @@ function pintarPortada(d) {
 // ------------------------------------------------------------------ Mercado
 
 // Las filas llegan agrupadas y con los textos como índices en `s`.
-// [mes, semana, prov, tipo_costo, formato, campana, subcampana, costo, bu, medio, ciudad]
+// [mes, semana, prov, tipo_costo, formato, campana, subcampana, costo, bu, medio, ciudad, parque_fijo]
 function prepararMercado(d) {
   const s = (d && d.s) || [];
   const txt = (i) => {
@@ -418,6 +428,7 @@ function prepararMercado(d) {
     m: Number(r[0]) || 0, w: Number(r[1]) || 0,
     prov: txt(r[2]), tc: txt(r[3]), fmt: txt(r[4]), camp: txt(r[5]), sub: txt(r[6]),
     cost: Number(r[7]) || 0, cli: txt(r[8]), med: txt(r[9]), city: txt(r[10]),
+    tipo: Number(r[11]) === 1 ? 'PF' : 'CAMP',   // parque fijo o campaña
   }));
   return d;
 }
@@ -435,29 +446,107 @@ function pintarMercado(d, reiniciar) {
     `<span>${esc(t('moneda'))} <b>${esc(d.c)}</b></span>`;
   $$('filtTitle').textContent = t('filtros');
   $$('clrAllBtn').textContent = t('limpiarAll');
-  $$('clrAllBtn').onclick = () => { af = {}; sF(); upd(); };
-  bldF(d.rows, t('fk'), upd);
+  $$('clrAllBtn').onclick = () => { af = {}; cambioFiltro(); };
+  // Moneda local / USD, solo si el mercado tiene tasa vigente.
+  const antes = tasaMercado(d) ? grupoMoneda(() => musd, (v) => { musd = v; }, upd) : null;
+  bldF(d.rows, t('fk'), upd, { antes });
   bldT();
   upd();
 }
 
-// Filtros de la barra lateral. Una clave con menos de dos valores no se muestra
-// (salvo Mes y Cliente, como en el original).
+// Filtros de la barra lateral. Una clave con menos de dos valores en todo el
+// mercado no se muestra (salvo Mes y Cliente, como en el original).
+//
+// Los filtros dependen unos de otros: las opciones de cada grupo son los
+// valores que tienen datos con lo elegido en los DEMÁS grupos. Por eso la lista
+// se vuelve a pintar en cada cambio (pintarFiltros).
 function bldF(rows, fks, alCambiar, opciones = {}) {
+  fcfg = { rows, fks, alCambiar, antes: opciones.antes || null };
+  pintarFiltros();
+}
+
+const esClaveMes = (k) => k === 'm' || k === 'mes';
+
+// Valores distintos de una clave, en el orden en que se muestran.
+function valoresDe(rows, k) {
+  const uv = new Set();
+  for (const r of rows) {
+    const v = r[k];
+    if (esClaveMes(k)) { if (v > 0) uv.add(v); } else if (v != null && String(v).trim()) uv.add(v);
+  }
+  if (esClaveMes(k)) return [...uv].map(Number).sort((a, b) => a - b);
+  if (k === 'tipo') return ['PF', 'CAMP'].filter((v) => uv.has(v));
+  // Orden ASCII plano, como el original (la ñ y los símbolos van al final).
+  return [...uv].sort();
+}
+
+function etqValor(k, v) {
+  if (esClaveMes(k)) return t('mn')[v];
+  if (k === 'tipo') return t(v === 'PF' ? 'pfLabel' : 'campLabel');
+  return v;
+}
+
+// Grupo «Moneda local / USD» (LATAM y vista de mercado).
+function grupoMoneda(leer, poner, alCambiar) {
+  const cg = document.createElement('div');
+  cg.className = 'fgrp';
+  cg.innerHTML = `<div class="fl">${esc(t('moneda'))}</div>`;
+  const opts = document.createElement('div');
+  opts.className = 'fopts';
+  for (const [usd, txt] of [[false, t('monedaLocal')], [true, 'USD']]) {
+    const lb = document.createElement('label');
+    lb.className = 'fopt' + (leer() === usd ? ' on' : '');
+    const rb = document.createElement('input');
+    rb.type = 'radio'; rb.name = 'curr'; rb.checked = leer() === usd;
+    rb.addEventListener('change', () => {
+      poner(usd);
+      for (const x of opts.querySelectorAll('.fopt')) x.classList.toggle('on', x.contains(rb));
+      alCambiar();
+    });
+    lb.appendChild(rb);
+    lb.appendChild(document.createTextNode(' ' + txt));
+    opts.appendChild(lb);
+  }
+  cg.appendChild(opts);
+  return cg;
+}
+
+// Un filtro cambió: se repintan las opciones de todos y después los datos.
+function cambioFiltro(foco) {
+  pintarFiltros(foco);
+  fcfg.alCambiar();
+}
+
+function pintarFiltros(foco) {
+  const { rows, fks, antes } = fcfg;
   const ct = $$('fg');
-  ct.innerHTML = '';
-  if (opciones.antes) ct.appendChild(opciones.antes);
-  const mn = t('mn');
-  for (const [k, label] of fks) {
-    const uv = new Set();
-    for (const r of rows) {
-      const v = r[k];
-      if (k === 'm' || k === 'mes') { if (v > 0) uv.add(v); } else if (v != null && String(v).trim()) uv.add(v);
+
+  // Lo marcado en los DEMÁS filtros que ya no tiene datos con la selección
+  // actual se suelta (con Cliente = ML no queda marcada una campaña de MP); el
+  // filtro que se acaba de tocar manda. Así ninguna combinación da vacío.
+  for (let i = 0, cambio = true; cambio && i < 5; i++) {
+    cambio = false;
+    for (const k of Object.keys(af)) {
+      if (foco && k === foco.k) continue;
+      const disp = new Set(valoresDe(rows.filter((r) => pasaFiltros(r, k)), k).map(String));
+      for (const v of Object.keys(af[k])) if (!disp.has(v)) { delete af[k][v]; cambio = true; }
+      if (!Object.keys(af[k]).length) delete af[k];
     }
-    const esMes = k === 'm' || k === 'mes';
-    // Orden ASCII plano, como el original (la ñ y los símbolos van al final).
-    const vals = esMes ? [...uv].map(Number).sort((a, b) => a - b) : [...uv].sort();
-    if (vals.length < 2 && !esMes && k !== 'cli') continue;
+  }
+
+  // Cada lista conserva su scroll al repintar.
+  const scroll = {};
+  for (const gr of ct.querySelectorAll('.fgrp[data-fk]')) scroll[gr.dataset.fk] = gr.querySelector('.fopts').scrollTop;
+  ct.innerHTML = '';
+  if (antes) ct.appendChild(antes);
+
+  for (const [k, label] of fks) {
+    const esMes = esClaveMes(k);
+    if (valoresDe(rows, k).length < 2 && !esMes && k !== 'cli') continue;
+    // Opciones: lo que tiene datos con los demás filtros (sin contar este),
+    // más lo que ya está marcado aquí, para que nunca quede oculto.
+    const sel = af[k] || {};
+    const vals = valoresDe(rows.filter((r) => sel[String(r[k])] || pasaFiltros(r, k)), k);
 
     const gr = document.createElement('div');
     gr.className = 'fgrp';
@@ -469,10 +558,10 @@ function bldF(rows, fks, alCambiar, opciones = {}) {
     ac.className = 'fac';
     const allBtn = document.createElement('button');
     allBtn.type = 'button'; allBtn.className = 'fall'; allBtn.textContent = t('todo');
-    allBtn.addEventListener('click', () => { af[k] = {}; for (const v of vals) af[k][String(v)] = true; sF(); alCambiar(); });
+    allBtn.addEventListener('click', () => { af[k] = {}; for (const v of vals) af[k][String(v)] = true; cambioFiltro({ k }); });
     const clr = document.createElement('button');
     clr.type = 'button'; clr.className = 'fclr'; clr.textContent = t('limpiar');
-    clr.addEventListener('click', () => { delete af[k]; sF(); alCambiar(); });
+    clr.addEventListener('click', () => { delete af[k]; cambioFiltro({ k }); });
     ac.appendChild(allBtn); ac.appendChild(clr); hdr.appendChild(ac); gr.appendChild(hdr);
 
     const opts = document.createElement('div');
@@ -487,17 +576,24 @@ function bldF(rows, fks, alCambiar, opciones = {}) {
         if (!af[k]) af[k] = {};
         if (cb.checked) af[k][String(v)] = true; else delete af[k][String(v)];
         if (!Object.keys(af[k]).length) delete af[k];
-        sF(); alCambiar();
+        cambioFiltro({ k, v: String(v) });
       });
       lb.appendChild(cb);
-      const etiqueta = esMes ? mn[v] : v;
-      lb.appendChild(document.createTextNode(' ' + etiqueta));
+      lb.appendChild(document.createTextNode(' ' + etqValor(k, v)));
       opts.appendChild(lb);
     }
     gr.appendChild(opts);
     ct.appendChild(gr);
+    if (scroll[k]) opts.scrollTop = scroll[k];
   }
   sF();
+  // El teclado sigue en la casilla que se acaba de tocar.
+  if (foco) {
+    for (const gr of ct.querySelectorAll('.fgrp[data-fk]')) {
+      if (gr.dataset.fk !== foco.k) continue;
+      for (const cb of gr.querySelectorAll('input[type=checkbox]')) if (foco.v != null && cb.value === foco.v) cb.focus({ preventScroll: true });
+    }
+  }
 }
 
 // Marca las casillas según `af` y actualiza el botón de filtros del celular.
@@ -514,8 +610,10 @@ function sF() {
   $$('fToggle').innerHTML = `<span>${esc(t('filtros'))}${n ? ` · ${n} ${esc(t('activos'))}` : ''}</span><span aria-hidden="true">${$$('side').classList.contains('abierto') ? '▴' : '▾'}</span>`;
 }
 
-function pasaFiltros(r) {
+// `salvo`: clave que no se aplica (para calcular las opciones de ese filtro).
+function pasaFiltros(r, salvo) {
   for (const fk of Object.keys(af)) {
+    if (fk === salvo) continue;
     const vs = af[fk];
     if (!vs) continue;
     if (!vs[String(r[fk])]) return false;
@@ -523,7 +621,24 @@ function pasaFiltros(r) {
   return true;
 }
 
-function gfr() { return actual.rows.filter((r) => pasaFiltros(r)); }
+// Tasa vigente del mercado (moneda local por 1 USD); 0 si no tiene.
+function tasaMercado(d) {
+  const v = d && d.tasa && Number(d.tasa.valor_por_usd);
+  return v > 0 ? v : 0;
+}
+const enUsd = () => musd && tasaMercado(actual) > 0;
+// Moneda en que se pinta la vista de mercado.
+const curM = () => (enUsd() ? 'USD' : actual.c);
+
+// Filas filtradas, en moneda local.
+function gfrBase() { return actual.rows.filter((r) => pasaFiltros(r)); }
+// Filas filtradas en la moneda de la vista: en USD, el costo va convertido.
+function gfr() {
+  const recs = gfrBase();
+  if (!enUsd()) return recs;
+  const v = tasaMercado(actual);
+  return recs.map((r) => ({ ...r, cost: r.cost / v }));
+}
 
 function bldT() {
   const el = $$('tabs');
@@ -544,7 +659,7 @@ function bldT() {
 }
 
 function upd() {
-  const recs = gfr(), cur = actual.c;
+  const recs = gfr(), cur = curM();
   let ti = 0;
   const pv = new Set(), fm = new Set(), ci = new Set();
   for (const r of recs) {
@@ -558,6 +673,13 @@ function upd() {
     `<div class="mkpi"><div class="kl">${esc(t('provs'))}</div><div class="kv">${pv.size}</div></div>` +
     `<div class="mkpi"><div class="kl">${esc(t('fmts'))}</div><div class="kv">${fm.size}</div></div>` +
     `<div class="mkpi"><div class="kl">${esc(t('cities'))}</div><div class="kv">${ci.size}</div></div>`;
+  // En USD, la tasa usada va debajo, como en LATAM.
+  const nota = $$('nota');
+  if (enUsd()) {
+    const v = tasaMercado(actual).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    nota.innerHTML = `<span>${esc(bandera(actual.codigo, actual.f))} ${esc(actual.c)}: ${esc(t('tasa').replace('{v}', v).replace('{d}', fecha(actual.tasa.vigente_desde)))}</span>`;
+  } else nota.innerHTML = '';
+  nota.classList.toggle('hidden', !enUsd());
   ren(recs);
 }
 
@@ -568,7 +690,7 @@ function sumarPor(recs, clave) {
 }
 
 function ren(recs) {
-  const el = $$('out'), mn = t('mn'), cur = actual.c;
+  const el = $$('out'), mn = t('mn'), cur = curM();
   el.innerHTML = '';
   if (!recs.length) { el.innerHTML = `<div class="vacio">${esc(t('sinFilas'))}</div>`; return; }
 
@@ -761,29 +883,10 @@ function pintarLatam(d, reiniciar) {
   $$('meta').innerHTML = `<span>${esc(t('datosAl'))} <b>${esc(fechaHora(d.ultima_carga))}</b></span><span>${esc(t('anio'))} <b>${esc(d.anio || anio)}</b></span>`;
   $$('filtTitle').textContent = t('filtros');
   $$('clrAllBtn').textContent = t('limpiarAll');
-  $$('clrAllBtn').onclick = () => { af = {}; sF(); updL(); };
+  $$('clrAllBtn').onclick = () => { af = {}; cambioFiltro(); };
 
   // Moneda Local / USD
-  const cg = document.createElement('div');
-  cg.className = 'fgrp';
-  cg.innerHTML = `<div class="fl">${esc(t('moneda'))}</div>`;
-  const opts = document.createElement('div');
-  opts.className = 'fopts';
-  for (const [usd, txt] of [[false, t('monedaLocal')], [true, 'USD']]) {
-    const lb = document.createElement('label');
-    lb.className = 'fopt' + (lusd === usd ? ' on' : '');
-    const rb = document.createElement('input');
-    rb.type = 'radio'; rb.name = 'curr'; rb.checked = lusd === usd;
-    rb.addEventListener('change', () => {
-      lusd = usd;
-      for (const x of opts.querySelectorAll('.fopt')) x.classList.toggle('on', x.contains(rb));
-      updL();
-    });
-    lb.appendChild(rb);
-    lb.appendChild(document.createTextNode(' ' + txt));
-    opts.appendChild(lb);
-  }
-  cg.appendChild(opts);
+  const cg = grupoMoneda(() => lusd, (v) => { lusd = v; }, updL);
 
   bldF(d.rows, FILTROS_LATAM(), updL, { antes: cg });
   updL();
@@ -921,10 +1024,14 @@ function dlXLS() {
   const mn = t('mn'), wb = XLSX.utils.book_new();
   let rows, cols, nombre;
   if (vista.tipo === 'mercado') {
-    const cur = actual.c;
-    rows = [t('xls')];
-    for (const r of gfr()) rows.push([mn[r.m] || r.m, r.w, r.prov, r.tc, r.fmt, r.camp, r.sub, Math.round(r.cost * 100) / 100, r.cli, r.med, r.city, cur]);
-    cols = [8, 8, 20, 18, 18, 30, 30, 18, 20, 10, 15, 8];
+    // Siempre en moneda local; con tasa vigente, además una columna en USD.
+    const cur = actual.c, tasa = tasaMercado(actual);
+    rows = [[...t('xls'), t('tipoInv'), ...(tasa ? ['USD'] : [])]];
+    for (const r of gfrBase()) {
+      rows.push([mn[r.m] || r.m, r.w, r.prov, r.tc, r.fmt, r.camp, r.sub, Math.round(r.cost * 100) / 100, r.cli, r.med, r.city, cur,
+        etqValor('tipo', r.tipo), ...(tasa ? [Math.round(r.cost / tasa * 100) / 100] : [])]);
+    }
+    cols = [8, 8, 20, 18, 18, 30, 30, 18, 20, 10, 15, 8, 16, 14];
     nombre = `OOH_${actual.codigo}_${anio}.xlsx`;
   } else if (vista.tipo === 'latam') {
     rows = [[t('proveedor'), t('tipoCosto'), t('cliente'), t('mes'), t('pais'), 'Mercado', t('moneda'), t('invLocal'), 'USD']];
